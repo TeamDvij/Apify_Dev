@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LinkedIn Profile Scraper</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f7fb;
+            color: #1f2937;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1100px;
+            margin: 40px auto;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 15px rgba(0, 0, 0, 0.06);
+        }
+
+        .upload-area {
+            border: 2px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 35px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #2563eb;
+        }
+
+        input[type="file"] {
+            margin: 15px 0;
+        }
+
+        button {
+            border: none;
+            border-radius: 7px;
+            padding: 12px 20px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .primary {
+            background: #2563eb;
+            color: white;
+        }
+
+        .primary:hover {
+            background: #1d4ed8;
+        }
+
+        .secondary {
+            background: #111827;
+            color: white;
+            margin-right: 10px;
+        }
+
+        .status {
+            display: none;
+        }
+
+        .progress-container {
+            margin-top: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress {
+            height: 100%;
+            width: 0%;
+            background: #2563eb;
+            transition: width 0.4s ease;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        .message {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 7px;
+            display: none;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .downloads {
+            display: none;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 700px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>LinkedIn Profile Scraper</h1>
+
+    <div class="subtitle">
+        Upload a CSV containing LinkedIn profile URLs and extract experience data.
+    </div>
+
+
+    <!-- Upload -->
+
+    <div class="card">
+
+        <h2>Upload Profiles</h2>
+
+        <div class="upload-area">
+
+            <p>
+                Select a CSV file containing a
+                <strong>linkedin_url</strong> column.
+            </p>
+
+            <input
+                type="file"
+                id="csvFile"
+                accept=".csv"
+            >
+
+            <br>
+
+            <button
+                class="primary"
+                onclick="startScraping()"
+            >
+                Start Scraping
+            </button>
+
+        </div>
+
+        <div
+            id="message"
+            class="message"
+        ></div>
+
+    </div>
+
+
+    <!-- Status -->
+
+    <div
+        id="statusCard"
+        class="card status"
+    >
+
+        <h2>Scraping Progress</h2>
+
+        <p>
+            Batch ID:
+            <strong id="batchId">-</strong>
+        </p>
+
+        <div class="progress-container">
+
+            <div class="progress-bar">
+
+                <div
+                    id="progress"
+                    class="progress"
+                ></div>
+
+            </div>
+
+            <p id="progressText">
+                0%
+            </p>
+
+        </div>
+
+
+        <div class="stats">
+
+            <div class="stat">
+
+                <div
+                    id="total"
+                    class="stat-number"
+                >
+                    0
+                </div>
+
+                <div class="stat-label">
+                    Total
+                </div>
+
+            </div>
+
+
+            <div class="stat">
+
+                <div
+                    id="completed"
+                    class="stat-number"
+                >
+                    0
+                </div>
+
+                <div class="stat-label">
+                    Completed
+                </div>
+
+            </div>
+
+
+            <div class="stat">
+
+                <div
+                    id="processing"
+                    class="stat-number"
+                >
+                    0
+                </div>
+
+                <div class="stat-label">
+                    Processing
+                </div>
+
+            </div>
+
+
+            <div class="stat">
+
+                <div
+                    id="failed"
+                    class="stat-number"
+                >
+                    0
+                </div>
+
+                <div class="stat-label">
+                    Failed
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div
+            id="downloads"
+            class="downloads"
+        >
+
+            <h3>
+                Scraping completed
+            </h3>
+
+            <button
+                class="secondary"
+                onclick="downloadCSV()"
+            >
+                Download CSV
+            </button>
+
+            <button
+                class="primary"
+                onclick="downloadExcel()"
+            >
+                Download Excel
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+const API_URL = window.location.origin;
+
+let currentBatchId = null;
+
+let pollingTimer = null;
+
+
+// =========================================================
+// START SCRAPING
+// =========================================================
+
+async function startScraping() {
+
+    const fileInput =
+        document.getElementById("csvFile");
+
+    const file =
+        fileInput.files[0];
+
+    if (!file) {
+
+        showMessage(
+            "Please select a CSV file.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+
+        showMessage(
+            "Please upload a CSV file.",
+            "error"
+        );
+
+        return;
+    }
+
+
+    const formData =
+        new FormData();
+
+    formData.append(
+        "file",
+        file
+    );
+
+
+    try {
+
+        showMessage(
+            "Uploading CSV...",
+            "success"
+        );
+
+
+        const response =
+            await fetch(
+                `${API_URL}/scrape-csv`,
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail ||
+                "Upload failed."
+            );
+
+        }
+
+
+        currentBatchId =
+            data.batch_id;
+
+
+        document
+            .getElementById("statusCard")
+            .style.display = "block";
+
+
+        document
+            .getElementById("batchId")
+            .textContent =
+            currentBatchId;
+
+
+        showMessage(
+            `${data.total_jobs} profiles queued successfully.`,
+            "success"
+        );
+
+
+        startPolling();
+
+    }
+
+    catch (error) {
+
+        showMessage(
+            error.message,
+            "error"
+        );
+
+    }
+
+}
+
+
+// =========================================================
+// POLL BATCH STATUS
+// =========================================================
+
+function startPolling() {
+
+    if (pollingTimer) {
+
+        clearInterval(
+            pollingTimer
+        );
+
+    }
+
+
+    checkBatchStatus();
+
+
+    pollingTimer =
+        setInterval(
+            checkBatchStatus,
+            2000
+        );
+
+}
+
+
+// =========================================================
+// CHECK STATUS
+// =========================================================
+
+async function checkBatchStatus() {
+
+    if (!currentBatchId) {
+        return;
+    }
+
+
+    try {
+
+        const response =
+            await fetch(
+                `${API_URL}/batches/${currentBatchId}`
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                data.detail ||
+                "Unable to get batch status."
+            );
+
+        }
+
+
+        document
+            .getElementById("total")
+            .textContent =
+            data.total;
+
+
+        document
+            .getElementById("completed")
+            .textContent =
+            data.completed;
+
+
+        document
+            .getElementById("processing")
+            .textContent =
+            data.processing;
+
+
+        document
+            .getElementById("failed")
+            .textContent =
+            data.failed;
+
+
+        document
+            .getElementById("progress")
+            .style.width =
+            `${data.progress_percent}%`;
+
+
+        document
+            .getElementById("progressText")
+            .textContent =
+            `${data.progress_percent}% — ${data.status}`;
+
+
+        if (
+            data.status === "completed" ||
+            data.status === "completed_with_errors" ||
+            data.status === "failed"
+        ) {
+
+            clearInterval(
+                pollingTimer
+            );
+
+
+            document
+                .getElementById("downloads")
+                .style.display =
+                "block";
+
+
+            if (
+                data.status === "completed"
+            ) {
+
+                showMessage(
+                    "All profiles completed successfully.",
+                    "success"
+                );
+
+            }
+
+            else {
+
+                showMessage(
+                    `Processing finished. ${data.failed} profile(s) failed.`,
+                    "error"
+                );
+
+            }
+
+        }
+
+    }
+
+    catch (error) {
+
+        console.error(
+            error
+        );
+
+    }
+
+}
+
+
+// =========================================================
+// DOWNLOAD CSV
+// =========================================================
+
+function downloadCSV() {
+
+    window.location.href =
+        `${API_URL}/export`;
+
+}
+
+
+// =========================================================
+// DOWNLOAD EXCEL
+// =========================================================
+
+function downloadExcel() {
+
+    window.location.href =
+        `${API_URL}/export-excel`;
+
+}
+
+
+// =========================================================
+// MESSAGE
+// =========================================================
+
+function showMessage(
+    message,
+    type
+) {
+
+    const element =
+        document.getElementById(
+            "message"
+        );
+
+
+    element.textContent =
+        message;
+
+
+    element.className =
+        `message ${type}`;
+
+
+    element.style.display =
+        "block";
+
+}
+
+</script>
+
+</body>
+</html>
