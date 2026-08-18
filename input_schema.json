@@ -1,0 +1,17 @@
+{
+  "title": "LinkedIn Experience Scraper Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "profile_url": {
+      "title": "LinkedIn Profile URL",
+      "type": "string",
+      "description": "LinkedIn profile URL to scrape",
+      "editor": "textfield",
+      "prefill": "https://www.linkedin.com/in/example-profile"
+    }
+  },
+  "required": [
+    "profile_url"
+  ]
+}

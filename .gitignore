@@ -141,3 +141,29 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Secrets and authentication
+auth.json
+storage_state.json
+cookies.json
+*.session
+
+# Local databases
+*.db
+
+# Local browser/session storage
+storage/
+
+# Scraping/debug artifacts
+*.html
+*.png
+
+# Local test/input data
+test_*.csv
+input.json
