@@ -12,13 +12,16 @@ EMPLOYMENT_TYPES = {
     "Contract",
 }
 
-
 LOCATION_TYPES = {
     "Remote",
     "Hybrid",
     "On-site",
 }
 
+
+# ============================================================
+# BASIC TEXT CLEANING
+# ============================================================
 
 def clean_lines(text):
     if not text:
@@ -31,33 +34,56 @@ def clean_lines(text):
     ]
 
 
+# ============================================================
+# DATE EXTRACTION
+# ============================================================
+
 def extract_date_range(text):
     if not text:
         return None, None, False
 
     text = text.replace("–", "-")
     text = text.replace("—", "-")
+    text = text.replace("·", "-")
 
-    month_pattern = (
-        r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
-        r"[a-z]*\s+\d{4}"
+    # --------------------------------------------------------
+    # Month names
+    # --------------------------------------------------------
+
+    month_names = (
+        r"(?:Jan(?:uary)?|"
+        r"Feb(?:ruary)?|"
+        r"Mar(?:ch)?|"
+        r"Apr(?:il)?|"
+        r"May|"
+        r"Jun(?:e)?|"
+        r"Jul(?:y)?|"
+        r"Aug(?:ust)?|"
+        r"Sep(?:tember)?|"
+        r"Oct(?:ober)?|"
+        r"Nov(?:ember)?|"
+        r"Dec(?:ember)?)"
     )
 
-    full_month_pattern = (
-        r"(?:January|February|March|April|May|June|July|August|"
-        r"September|October|November|December)\s+\d{4}"
-    )
+    month_year = rf"{month_names}\s+\d{{4}}"
 
-    combined = rf"(?:{month_pattern}|{full_month_pattern})"
+    # Examples:
+    #
+    # June 2025 - Present
+    # Jun 2025 - Present
+    # June 2025 - August 2025
+    # Jun 2025 - Aug 2025
+    #
 
     match = re.search(
-        rf"({combined})\s*-\s*"
-        rf"(Present|Current|{combined})",
+        rf"({month_year})\s*-\s*"
+        rf"(Present|Current|{month_year})",
         text,
         re.IGNORECASE,
     )
 
     if match:
+
         start = match.group(1).strip()
         end = match.group(2).strip()
 
@@ -66,13 +92,46 @@ def extract_date_range(text):
 
         return start, end, False
 
+    # --------------------------------------------------------
+    # Month/year with LinkedIn style separator
+    #
+    # Example:
+    # June 2025 · Present
+    # --------------------------------------------------------
+
+    match = re.search(
+        rf"({month_year})\s*(?:-|·)\s*"
+        rf"(Present|Current|{month_year})",
+        text,
+        re.IGNORECASE,
+    )
+
+    if match:
+
+        start = match.group(1).strip()
+        end = match.group(2).strip()
+
+        if end.lower() in ("present", "current"):
+            return start, "Present", True
+
+        return start, end, False
+
+    # --------------------------------------------------------
+    # Year only
+    #
+    # Example:
+    # 2025 - Present
+    # --------------------------------------------------------
+
     year_match = re.search(
-        r"\b(\d{4})\s*-\s*(Present|Current|\d{4})\b",
+        r"\b(\d{4})\s*(?:-|·)\s*"
+        r"(Present|Current|\d{4})\b",
         text,
         re.IGNORECASE,
     )
 
     if year_match:
+
         start = year_match.group(1)
         end = year_match.group(2)
 
@@ -84,43 +143,73 @@ def extract_date_range(text):
     return None, None, False
 
 
+# ============================================================
+# PARSE MONTH + YEAR
+# ============================================================
+
 def parse_month_year(value):
     if not value:
         return None, None
 
     match = re.search(
-        r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)"
-        r"[a-z]*\s+(\d{4})",
+        r"(Jan(?:uary)?|"
+        r"Feb(?:ruary)?|"
+        r"Mar(?:ch)?|"
+        r"Apr(?:il)?|"
+        r"May|"
+        r"Jun(?:e)?|"
+        r"Jul(?:y)?|"
+        r"Aug(?:ust)?|"
+        r"Sep(?:tember)?|"
+        r"Oct(?:ober)?|"
+        r"Nov(?:ember)?|"
+        r"Dec(?:ember)?)"
+        r"\s+(\d{4})",
         value,
         re.IGNORECASE,
     )
 
-    if match:
-        months = {
-            "Jan": 1,
-            "Feb": 2,
-            "Mar": 3,
-            "Apr": 4,
-            "May": 5,
-            "Jun": 6,
-            "Jul": 7,
-            "Aug": 8,
-            "Sep": 9,
-            "Oct": 10,
-            "Nov": 11,
-            "Dec": 12,
-        }
+    if not match:
+        return None, None
 
-        month = months.get(
-            match.group(1).title()
-        )
+    month_text = match.group(1).lower()
 
-        year = int(match.group(2))
+    months = {
+        "jan": 1,
+        "january": 1,
+        "feb": 2,
+        "february": 2,
+        "mar": 3,
+        "march": 3,
+        "apr": 4,
+        "april": 4,
+        "may": 5,
+        "jun": 6,
+        "june": 6,
+        "jul": 7,
+        "july": 7,
+        "aug": 8,
+        "august": 8,
+        "sep": 9,
+        "september": 9,
+        "oct": 10,
+        "october": 10,
+        "nov": 11,
+        "november": 11,
+        "dec": 12,
+        "december": 12,
+    }
 
-        return month, year
+    month = months.get(month_text)
 
-    return None, None
+    year = int(match.group(2))
 
+    return month, year
+
+
+# ============================================================
+# PARSE YEAR
+# ============================================================
 
 def parse_year(value):
     if not value:
@@ -134,7 +223,12 @@ def parse_year(value):
     return None
 
 
+# ============================================================
+# CALCULATE DURATION
+# ============================================================
+
 def calculate_duration(start_date, end_date):
+
     if not start_date:
         return None
 
@@ -142,10 +236,14 @@ def calculate_duration(start_date, end_date):
         start_date
     )
 
+    # --------------------------------------------------------
     # Month/year format
+    # --------------------------------------------------------
+
     if start_month and start_year:
 
         if end_date == "Present":
+
             now = datetime.now()
 
             total_months = (
@@ -154,6 +252,7 @@ def calculate_duration(start_date, end_date):
             )
 
         else:
+
             end_month, end_year = parse_month_year(
                 end_date
             )
@@ -173,6 +272,7 @@ def calculate_duration(start_date, end_date):
         months = total_months % 12
 
         if years == 0:
+
             return (
                 f"{months} month"
                 if months == 1
@@ -180,6 +280,7 @@ def calculate_duration(start_date, end_date):
             )
 
         if months == 0:
+
             return (
                 "1 year"
                 if years == 1
@@ -200,15 +301,21 @@ def calculate_duration(start_date, end_date):
 
         return f"{year_text} {month_text}"
 
+    # --------------------------------------------------------
     # Year-only format
+    # --------------------------------------------------------
+
     start_year = parse_year(start_date)
 
     if not start_year:
         return None
 
     if end_date == "Present":
+
         end_year = datetime.now().year
+
     else:
+
         end_year = parse_year(end_date)
 
     if not end_year:
@@ -226,77 +333,148 @@ def calculate_duration(start_date, end_date):
     )
 
 
+# ============================================================
+# FIND EMPLOYMENT TYPE
+# ============================================================
+
 def find_employment_type(lines):
+
     for line in lines:
+
+        normalized = line.lower().strip()
+
         for employment in EMPLOYMENT_TYPES:
-            if employment.lower() in line.lower():
+
+            if employment.lower() == normalized:
                 return employment
 
     return None
 
 
+# ============================================================
+# FIND LOCATION TYPE
+# ============================================================
+
 def find_location_type(lines):
+
     for line in lines:
+
+        normalized = line.lower().strip()
+
         for location_type in LOCATION_TYPES:
-            if location_type.lower() in line.lower():
+
+            if location_type.lower() == normalized:
                 return location_type
 
     return None
 
 
-def find_location(lines, job_title):
+# ============================================================
+# FIND LOCATION
+# ============================================================
+
+def find_location(lines, job_title=None):
+
+    location_words = [
+        "united states",
+        "india",
+        "ohio",
+        "maine",
+        "portland",
+        "new york",
+        "california",
+        "texas",
+        "pune",
+        "mumbai",
+        "nashik",
+        "delhi",
+        "bangalore",
+        "bengaluru",
+        "hyderabad",
+        "chennai",
+        "area",
+        "metropolitan",
+    ]
+
     for line in lines:
 
-        if line == job_title:
+        cleaned = line.strip()
+
+        if not cleaned:
             continue
 
-        lower = line.lower()
+        if job_title and cleaned.lower() == job_title.lower():
+            continue
+
+        lower = cleaned.lower()
 
         if "skills:" in lower:
             continue
 
-        if "remote" in lower:
+        if lower in (
+            "remote",
+            "hybrid",
+            "on-site",
+            "onsite",
+        ):
             continue
-
-        location_words = [
-            "united states",
-            "ohio",
-            "maine",
-            "portland",
-            "new york",
-            "california",
-            "texas",
-            "area",
-            "metropolitan",
-        ]
 
         if any(
             word in lower
             for word in location_words
         ):
-            return line
+            return cleaned
 
     return None
 
 
+# ============================================================
+# FIND FIRST DATE LINE
+# ============================================================
+
+def find_date_information(lines):
+
+    for index, line in enumerate(lines):
+
+        start, end, current = extract_date_range(
+            line
+        )
+
+        if start:
+
+            return (
+                index,
+                start,
+                end,
+                current,
+            )
+
+    return (
+        None,
+        None,
+        None,
+        False,
+    )
+
+
+# ============================================================
+# PARSE EXPERIENCE
+# ============================================================
+
 def parse_experience(raw_text):
+
     """
     Parse the first LinkedIn Experience entry.
 
-    Supports both:
+    IMPORTANT:
+    This is a normal synchronous function.
+    Do NOT use:
 
-    Company
-    Employment Type
-    Job Title
-    Date
-    Location
+        await parse_experience(...)
 
-    and:
+    Call it using:
 
-    Job Title
-    Company
-    Date
-    Location
+        parse_experience(...)
     """
 
     if not raw_text:
@@ -307,109 +485,208 @@ def parse_experience(raw_text):
     if not lines:
         return None
 
+    print()
     print("Parsing structured Experience data...")
 
     print()
     print("========== PARSER INPUT ==========")
 
     for index, line in enumerate(lines):
+
         print(f"{index}: {line}")
 
     print("===================================")
 
-    # Find date
-    date_line_index = None
-    start_date = None
-    end_date = None
-    currently_working = False
+    # ========================================================
+    # FIND DATE
+    # ========================================================
 
-    for index, line in enumerate(lines):
-
-        start, end, current = extract_date_range(
-            line
-        )
-
-        if start:
-            start_date = start
-            end_date = end
-            currently_working = current
-            date_line_index = index
-            break
+    (
+        date_line_index,
+        start_date,
+        end_date,
+        currently_working,
+    ) = find_date_information(lines)
 
     if date_line_index is None:
-        print("No date range found")
+
+        print()
+        print("No date range found.")
+        print()
+        print(
+            "The LinkedIn page text was successfully "
+            "read, but no supported experience date "
+            "format was detected."
+        )
+
         return None
 
-    # Employment type
+    # ========================================================
+    # EMPLOYMENT TYPE
+    # ========================================================
+
     employment_type = find_employment_type(
         lines
     )
 
-    # Location type
+    # ========================================================
+    # LOCATION TYPE
+    # ========================================================
+
     location_type = find_location_type(
         lines
     )
 
+    # ========================================================
+    # COMPANY + JOB TITLE
+    # ========================================================
+
     company_name = None
     job_title = None
 
-    # -------------------------------------------------
-    # Format:
-    #
-    # Job Title
-    # Company
-    # 1997 - Present
-    # Location
-    # -------------------------------------------------
+    before_date = lines[:date_line_index]
 
-    if date_line_index >= 2:
-
-        before_date = lines[:date_line_index]
-
-        if len(before_date) >= 2:
-
-            job_title = before_date[0]
-            company_name = before_date[1]
-
-    # -------------------------------------------------
-    # Format:
+    # --------------------------------------------------------
+    # Try to identify employment type position
     #
     # Company
     # Full-time
     # Job Title
     # Date
-    # -------------------------------------------------
+    # --------------------------------------------------------
 
-    if date_line_index >= 3:
+    employment_index = None
 
-        possible_company = lines[0]
-        possible_title = lines[2]
+    for index, line in enumerate(before_date):
 
-        if employment_type:
-            company_name = possible_company
-            job_title = possible_title
+        if (
+            employment_type
+            and line.lower().strip()
+            == employment_type.lower()
+        ):
 
-    # Clean accidental employment text
+            employment_index = index
+            break
+
+    if employment_index is not None:
+
+        if employment_index >= 1:
+
+            company_name = (
+                before_date[
+                    employment_index - 1
+                ]
+            )
+
+        if (
+            employment_index + 1
+            < len(before_date)
+        ):
+
+            job_title = (
+                before_date[
+                    employment_index + 1
+                ]
+            )
+
+    # --------------------------------------------------------
+    # Normal format:
+    #
+    # Job Title
+    # Company
+    # Date
+    # Location
+    # --------------------------------------------------------
+
+    if not company_name or not job_title:
+
+        if len(before_date) >= 2:
+
+            possible_title = before_date[-2]
+            possible_company = before_date[-1]
+
+            if (
+                possible_title
+                not in EMPLOYMENT_TYPES
+                and possible_company
+                not in EMPLOYMENT_TYPES
+            ):
+
+                job_title = (
+                    job_title
+                    or possible_title
+                )
+
+                company_name = (
+                    company_name
+                    or possible_company
+                )
+
+    # --------------------------------------------------------
+    # Alternative:
+    #
+    # Company
+    # Job Title
+    # Date
+    # --------------------------------------------------------
+
+    if (
+        (not company_name or not job_title)
+        and len(before_date) >= 2
+    ):
+
+        company_name = (
+            company_name
+            or before_date[-2]
+        )
+
+        job_title = (
+            job_title
+            or before_date[-1]
+        )
+
+    # ========================================================
+    # CLEAN VALUES
+    # ========================================================
+
     if job_title in EMPLOYMENT_TYPES:
         job_title = None
 
-    # Location
+    if company_name in EMPLOYMENT_TYPES:
+        company_name = None
+
+    # ========================================================
+    # LOCATION
+    # ========================================================
+
+    after_date = lines[
+        date_line_index + 1:
+    ]
+
     location = find_location(
-        lines[date_line_index + 1:],
+        after_date,
         job_title,
     )
 
     if not location:
+
         location = find_location(
             lines,
             job_title,
         )
 
-    # Duration
+    # ========================================================
+    # DURATION
+    # ========================================================
+
     duration = calculate_duration(
         start_date,
         end_date,
     )
+
+    # ========================================================
+    # RESULT
+    # ========================================================
 
     result = {
         "company_name": company_name,
@@ -424,11 +701,18 @@ def parse_experience(raw_text):
     }
 
     print()
-    print("========== STRUCTURED EXPERIENCE ==========")
+    print(
+        "========== STRUCTURED EXPERIENCE =========="
+    )
 
     for key, value in result.items():
-        print(f"{key}: {value}")
 
-    print("============================================")
+        print(
+            f"{key}: {value}"
+        )
+
+    print(
+        "============================================"
+    )
 
     return result

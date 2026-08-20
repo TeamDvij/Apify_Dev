@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <title>
+        {{ profile.full_name }} | Mock LinkedIn
+    </title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f2ef;
+            font-family: Arial, sans-serif;
+            color: #1f1f1f;
+        }
+
+        .navbar {
+            height: 64px;
+            background: white;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            padding: 0 50px;
+            color: #0a66c2;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .container {
+            width: 950px;
+            max-width: 95%;
+            margin: 30px auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 28px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+        }
+
+        .profile-header {
+            display: flex;
+            gap: 25px;
+            align-items: center;
+        }
+
+        .avatar {
+            width: 135px;
+            height: 135px;
+            border-radius: 50%;
+            background: #0a66c2;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: bold;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 32px;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 23px;
+        }
+
+        .headline {
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .muted {
+            color: #666;
+        }
+
+        .item {
+            padding: 18px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .item:last-child {
+            border-bottom: none;
+        }
+
+        .job-title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .company {
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+        .skill {
+            display: inline-block;
+            background: #e8f3ff;
+            color: #0a4d8c;
+            padding: 8px 14px;
+            margin: 5px;
+            border-radius: 20px;
+        }
+
+        .stats {
+            display: flex;
+            gap: 30px;
+            margin-top: 15px;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="navbar">
+    Mock LinkedIn
+</div>
+
+<div class="container">
+
+    <!-- Profile Header -->
+    <div class="card">
+
+        <div class="profile-header">
+
+            <div class="avatar">
+                {{ profile.first_name[0] }}
+            </div>
+
+            <div>
+
+                <h1>
+                    {{ profile.full_name }}
+                </h1>
+
+                <div class="headline">
+                    {{ profile.headline }}
+                </div>
+
+                <p class="muted">
+                    {{ profile.location.city }},
+                    {{ profile.location.state }},
+                    {{ profile.location.country }}
+                </p>
+
+                <p>
+                    {{ profile.industry }}
+                </p>
+
+                <div class="stats">
+
+                    <div class="stat">
+                        <strong>
+                            {{ profile.followers }}
+                        </strong>
+                        Followers
+                    </div>
+
+                    <div class="stat">
+                        <strong>
+                            {{ profile.connections }}
+                        </strong>
+                        Connections
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- About -->
+    <div class="card">
+
+        <h2>About</h2>
+
+        <p>
+            {{ profile.about }}
+        </p>
+
+    </div>
+
+
+    <!-- Current Position -->
+    <div class="card">
+
+        <h2>Current Position</h2>
+
+        <div class="job-title">
+            {{ profile.current_position.title }}
+        </div>
+
+        <div class="company">
+            {{ profile.current_position.company }}
+        </div>
+
+        <p class="muted">
+            {{ profile.current_position.location }}
+        </p>
+
+    </div>
+
+
+    <!-- Experience -->
+    <div class="card">
+
+        <h2>Experience</h2>
+
+        {% for item in profile.experience %}
+
+        <div class="item">
+
+            <div class="job-title">
+                {{ item.title }}
+            </div>
+
+            <div class="company">
+                {{ item.company }}
+            </div>
+
+            <p class="muted">
+                {{ item.location }}
+            </p>
+
+            <p class="muted">
+                {{ item.start_date }}
+                -
+                {{ item.end_date or "Present" }}
+            </p>
+
+            <p>
+                {{ item.description }}
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- Education -->
+    <div class="card">
+
+        <h2>Education</h2>
+
+        {% for item in profile.education %}
+
+        <div class="item">
+
+            <div class="job-title">
+                {{ item.school }}
+            </div>
+
+            <p>
+                {{ item.degree }}
+            </p>
+
+            <p>
+                {{ item.field_of_study }}
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- Skills -->
+    <div class="card">
+
+        <h2>Skills</h2>
+
+        {% for skill in profile.skills %}
+
+        <span class="skill">
+            {{ skill }}
+        </span>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- Certifications -->
+    <div class="card">
+
+        <h2>Certifications</h2>
+
+        {% for item in profile.certifications %}
+
+        <div class="item">
+
+            <div class="job-title">
+                {{ item.name }}
+            </div>
+
+            <p>
+                {{ item.issuer }}
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- Languages -->
+    <div class="card">
+
+        <h2>Languages</h2>
+
+        {% for language in profile.languages %}
+
+        <span class="skill">
+            {{ language }}
+        </span>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- Courses -->
+    <div class="card">
+
+        <h2>Courses</h2>
+
+        {% for item in profile.courses %}
+
+        <div class="item">
+            <strong>{{ item.name }}</strong>
+            <p>{{ item.provider }}</p>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+
+    <!-- Projects -->
+    <div class="card">
+
+        <h2>Projects</h2>
+
+        {% for item in profile.projects %}
+
+        <div class="item">
+
+            <div class="job-title">
+                {{ item.name }}
+            </div>
+
+            <p>
+                {{ item.description }}
+            </p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+</body>
+</html>
