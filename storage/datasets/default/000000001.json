@@ -1,11 +1,5 @@
 {
-  "company_name": "Self Employed",
-  "job_title": "AI",
-  "employment_type": "Full-time",
-  "start_date": "August 2026",
-  "end_date": null,
-  "duration": "0 months",
-  "location": null,
-  "location_type": "On-site",
-  "currently_working": true
+  "profile_url": "https://www.linkedin.com/in/shatakshi-t-p-51a1ab429",
+  "error": "LinkedIn returned 'Something went wrong'",
+  "current_url": "https://www.linkedin.com/in/shatakshi-t-p-51a1ab429/details/experience/"
 }
